@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Espião — Jogo em Grupo</title>
   <!-- Tailwind CSS para utilitários e responsividade -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -640,6 +643,10 @@
         <div class="timer" id="timerText">05:00</div>
       </div>
 
+      <div id="starterBanner" class="panel-section hidden" style="text-align:center; padding: 10px 14px;">
+        <span class="role-title" id="starterText">Começa falando: ---</span>
+      </div>
+
       <div id="passPhoneBanner" class="panel-section hidden" style="text-align:center; padding: 20px 16px;">
         <p class="muted" id="passPhonePrompt" style="font-weight:600; color:#2B2F36;">Passe o celular para o jogador.</p>
         <button class="btn-primary" id="btnRevealPass" type="button" style="width:100%; margin-top:14px;">
@@ -807,8 +814,34 @@
     const modeBadge = document.getElementById("modeBadge");
     modeBadge.textContent = firebaseConfigured ? "Online (Firestore)" : "Modo Local";
 
-    // Identificador de sessão em memória (com fallback seguro)
-    const playerId = crypto.randomUUID().slice(0, 8);
+    // Identificador persistente para permitir reconexão após sair/recarregar
+    let playerId = null;
+    try {
+      playerId = localStorage.getItem("espiao_player_id");
+      if (!playerId) {
+        playerId = crypto.randomUUID().slice(0, 8);
+        localStorage.setItem("espiao_player_id", playerId);
+      }
+    } catch (e) {
+      playerId = crypto.randomUUID().slice(0, 8);
+    }
+
+    const saveSession = (name, code) => {
+      try {
+        if (name) localStorage.setItem("espiao_player_name", name);
+        if (code) localStorage.setItem("espiao_last_room", code);
+      } catch (e) {}
+    };
+
+    const clearLastRoom = () => {
+      try { localStorage.removeItem("espiao_last_room"); } catch (e) {}
+    };
+
+    // Preenche o último nome salvo ao abrir o jogo
+    try {
+      const savedName = localStorage.getItem("espiao_player_name");
+      if (savedName && playerNameInput) playerNameInput.value = savedName;
+    } catch (e) {}
 
     const screens = {
       home: document.getElementById("screenHome"),
@@ -847,10 +880,13 @@
       return val;
     };
 
-    const renderLocationsGrid = () => {
+    const renderLocationsGrid = (roundLocations = null) => {
       const grid = document.getElementById("locationsGrid");
       grid.innerHTML = "";
-      LOCATIONS.forEach((loc) => {
+      const list = Array.isArray(roundLocations) && roundLocations.length > 0
+        ? roundLocations
+        : LOCATIONS.slice(0, 12);
+      list.forEach((loc) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "loc-chip";
@@ -910,8 +946,35 @@
       }
       const safeSpies = Math.min(spyCount, Math.max(1, players.length - 1));
       const spies = ids.slice(0, safeSpies);
-      const location = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
-      return { spies, location };
+
+      // Sorteia 12 locais para a rodada (garantindo que o local secreto está na lista)
+      const shuffledLocs = [...LOCATIONS];
+      for (let i = shuffledLocs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledLocs[i], shuffledLocs[j]] = [shuffledLocs[j], shuffledLocs[i]];
+      }
+      const roundLocations = shuffledLocs.slice(0, 12);
+      const location = roundLocations[Math.floor(Math.random() * roundLocations.length)];
+      // Embaralha novamente a ordem de exibição
+      for (let i = roundLocations.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [roundLocations[i], roundLocations[j]] = [roundLocations[j], roundLocations[i]];
+      }
+      const starterPlayer = players[Math.floor(Math.random() * players.length)];
+      return { spies, location, roundLocations, starterId: starterPlayer ? starterPlayer.id : null };
+    };
+
+    const updateStarterBanner = (players, starterId) => {
+      const banner = document.getElementById("starterBanner");
+      const text = document.getElementById("starterText");
+      if (!banner || !text) return;
+      const starter = (players || []).find((p) => p.id === starterId);
+      if (starter) {
+        text.textContent = `Começa falando: ${starter.name}`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
     };
 
     const copyTextFallback = (text) => {
@@ -958,6 +1021,7 @@
           updatedAt: serverTimestamp()
         });
         setStatus("homeStatus", "");
+        saveSession(name, code);
         subscribeRoom(code);
       } catch (err) {
         console.error("Erro ao criar sala:", err);
@@ -996,12 +1060,24 @@
 
         const data = snap.data();
         const currentPlayers = Array.isArray(data.players) ? data.players : [];
-        const exists = currentPlayers.some((p) => p.id === playerId);
-        const players = exists ? currentPlayers : [...currentPlayers, { id: playerId, name }];
-        if (!exists) {
+        const normalizedName = name.trim().toLowerCase();
+
+        // Reconecta pelo mesmo ID ou pelo mesmo nome exato (para recuperar a carta se saiu)
+        const existingById = currentPlayers.find((p) => p.id === playerId);
+        const existingByName = !existingById
+          ? currentPlayers.find((p) => (p.name || "").trim().toLowerCase() === normalizedName)
+          : null;
+
+        if (existingByName) {
+          playerId = existingByName.id;
+          try { localStorage.setItem("espiao_player_id", playerId); } catch (e) {}
+        } else if (!existingById) {
+          const players = [...currentPlayers, { id: playerId, name }];
           await updateDoc(roomRef, { players, updatedAt: serverTimestamp() });
         }
+
         setStatus("homeStatus", "");
+        saveSession(name, code);
         subscribeRoom(code);
       } catch (err) {
         console.error("Erro ao entrar na sala:", err);
@@ -1026,7 +1102,7 @@
           document.getElementById("lobbySpies").value = String(data.spyCount || 1);
           document.getElementById("lobbyDuration").disabled = !isHost;
           document.getElementById("lobbySpies").disabled = !isHost;
-          document.getElementById("btnStartOnline").disabled = !isHost || (data.players || []).length < 1;
+          document.getElementById("btnStartOnline").disabled = !isHost || (data.players || []).length < 3;
 
           const list = document.getElementById("lobbyPlayers");
           list.innerHTML = "";
@@ -1036,7 +1112,14 @@
             div.innerHTML = `<span>${p.name}</span>${p.id === data.hostId ? '<span class="badge">Host</span>' : ""}`;
             list.appendChild(div);
           });
-          setStatus("lobbyStatus", isHost ? "Pronto para iniciar (ou aguarde mais jogadores)." : "Aguardando o host iniciar...");
+          setStatus(
+            "lobbyStatus",
+            !isHost
+              ? "Aguardando o host iniciar..."
+              : ((data.players || []).length < 3
+                ? "Aguardando pelo menos 3 jogadores para iniciar."
+                : "Pronto para iniciar!")
+          );
         } else if (data.status === "playing" && data.round) {
           showScreen("game");
           document.getElementById("passPhoneBanner").classList.add("hidden");
@@ -1046,7 +1129,6 @@
           const isSpy = (data.round.spies || []).includes(playerId);
           const eliminated = data.round.eliminated || [];
           const alivePlayers = (data.players || []).filter((p) => !eliminated.includes(p.id));
-          const reqs = (data.round.voteRequests || []).filter((id) => alivePlayers.some((p) => p.id === id));
           const needed = Math.floor(alivePlayers.length / 2) + 1;
           const isEliminated = eliminated.includes(playerId);
 
@@ -1087,6 +1169,8 @@
 
           document.getElementById("locationsSection").classList.toggle("hidden", !isSpy || isEliminated);
           document.getElementById("suspectsSection").classList.toggle("hidden", isSpy || isEliminated);
+          updateStarterBanner(data.players || [], data.round.starterId);
+          renderLocationsGrid(data.round.locations);
           renderSuspectsGrid(alivePlayers);
           if (data.round.endsAt) startTimer(data.round.endsAt);
 
@@ -1257,13 +1341,15 @@
       if (localLobbyState && !firebaseConfigured) {
         const durationMin = Number(document.getElementById("lobbyDuration").value || 5);
         const spyCount = Number(document.getElementById("lobbySpies").value || 1);
-        const { spies, location } = pickRoundData(localLobbyState.players, spyCount);
+        const { spies, location, roundLocations, starterId } = pickRoundData(localLobbyState.players, spyCount);
         const endsAt = Date.now() + durationMin * 60 * 1000;
 
         localPassState = {
           players: localLobbyState.players,
           spies,
           location,
+          roundLocations,
+          starterId,
           eliminated: [],
           index: 0,
           endsAt,
@@ -1294,7 +1380,8 @@
 
         document.getElementById("locationsSection").classList.toggle("hidden", !isSpy);
         document.getElementById("suspectsSection").classList.toggle("hidden", isSpy);
-        renderLocationsGrid();
+        updateStarterBanner(localLobbyState.players || [], starterId);
+        renderLocationsGrid(roundLocations);
         renderSuspectsGrid(localLobbyState.players || []);
         startTimer(endsAt);
         return;
@@ -1306,7 +1393,7 @@
       const data = snap.data();
       const durationMin = Number(document.getElementById("lobbyDuration").value || 5);
       const spyCount = Number(document.getElementById("lobbySpies").value || 1);
-      const { spies, location } = pickRoundData(data.players || [], spyCount);
+      const { spies, location, roundLocations, starterId } = pickRoundData(data.players || [], spyCount);
 
       await updateDoc(roomRef, {
         status: "playing",
@@ -1315,6 +1402,8 @@
         round: {
           spies,
           location,
+          locations: roundLocations,
+          starterId,
           eliminated: [],
           voteRequests: [],
           votes: {},
@@ -1343,13 +1432,13 @@
         list.appendChild(div);
       });
 
-      const canStart = localLobbyState.players.length >= 1;
+      const canStart = localLobbyState.players.length >= 3;
       document.getElementById("btnStartOnline").disabled = !canStart;
       setStatus(
         "lobbyStatus",
         canStart
-          ? "Modo local pronto! Você já pode iniciar mesmo com 1 jogador."
-          : "Adicione pelo menos 1 jogador para iniciar."
+          ? "Modo local pronto! Você já pode iniciar."
+          : "Adicione pelo menos 3 jogadores para iniciar."
       );
     }
 
@@ -1387,19 +1476,22 @@
       closePassModal();
       const players = names.map((name, i) => ({ id: String(i), name }));
       const spyCount = players.length >= 7 ? 2 : 1;
-      const { spies, location } = pickRoundData(players, spyCount);
+      const { spies, location, roundLocations, starterId } = pickRoundData(players, spyCount);
 
       localPassState = {
         players,
         spies,
         location,
+        roundLocations,
+        starterId,
         eliminated: [],
         index: 0,
         endsAt: Date.now() + 5 * 60 * 1000,
         isRoomMode: false
       };
 
-      renderLocationsGrid();
+      document.getElementById("starterBanner").classList.add("hidden");
+      renderLocationsGrid(roundLocations);
       renderSuspectsGrid(players);
       showScreen("game");
       preparePassTurn();
@@ -1546,6 +1638,7 @@
         document.getElementById("btnNextPass").classList.add("hidden");
         document.getElementById("locationsSection").classList.add("hidden");
         document.getElementById("suspectsSection").classList.add("hidden");
+        updateStarterBanner(localPassState.players || [], localPassState.starterId);
         const btnVote = document.getElementById("btnRevealResult");
         btnVote.classList.remove("hidden");
         btnVote.disabled = false;
@@ -1707,9 +1800,10 @@
         await startOnlineRound();
       } else if (localPassState) {
         const spyCount = localPassState.players.length >= 7 ? 2 : 1;
-        const { spies, location } = pickRoundData(localPassState.players, spyCount);
-        localPassState = { ...localPassState, spies, location, eliminated: [], index: 0, endsAt: Date.now() + 5 * 60 * 1000, isRoomMode: false };
-        renderLocationsGrid();
+        const { spies, location, roundLocations, starterId } = pickRoundData(localPassState.players, spyCount);
+        localPassState = { ...localPassState, spies, location, roundLocations, starterId, eliminated: [], index: 0, endsAt: Date.now() + 5 * 60 * 1000, isRoomMode: false };
+        document.getElementById("starterBanner").classList.add("hidden");
+        renderLocationsGrid(roundLocations);
         renderSuspectsGrid(localPassState.players || []);
         showScreen("game");
         preparePassTurn();
@@ -1719,6 +1813,7 @@
     document.getElementById("btnBackHome").addEventListener("click", () => {
       clearInterval(timerInterval);
       if (unsubscribeRoom) unsubscribeRoom();
+      clearLastRoom();
       currentRoomCode = null;
       localPassState = null;
       localLobbyState = null;
@@ -1741,6 +1836,7 @@
 
     document.getElementById("btnLeaveLobby").addEventListener("click", () => {
       if (unsubscribeRoom) unsubscribeRoom();
+      clearLastRoom();
       currentRoomCode = null;
       localLobbyState = null;
       document.getElementById("localAddPlayerRow").classList.add("hidden");
@@ -1769,6 +1865,45 @@
     });
 
     renderLocationsGrid();
+
+    // Reconexão automática para a última sala ativa se a pessoa recarregou/saiu sem clicar em Sair
+    if (firebaseConfigured) {
+      try {
+        const lastRoom = localStorage.getItem("espiao_last_room");
+        if (lastRoom && lastRoom.length === 4) {
+          getDoc(doc(db, "salas_espiao", lastRoom)).then((snap) => {
+            if (!snap.exists()) {
+              clearLastRoom();
+              return;
+            }
+            const data = snap.data();
+            const isInRoom = (data.players || []).some((p) => p.id === playerId);
+            if (isInRoom) {
+              subscribeRoom(lastRoom);
+            } else {
+              clearLastRoom();
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // Re-verifica rapidamente a versão da página quando o usuário volta para a aba do celular
+    let lastCheckedHtml = null;
+    const checkForUpdates = async () => {
+      try {
+        const res = await fetch(window.location.href.split("?")[0] + "?v=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        if (lastCheckedHtml && text.length !== lastCheckedHtml.length) {
+          window.location.reload();
+        }
+        lastCheckedHtml = text;
+      } catch (e) {}
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkForUpdates();
+    });
   </script>
 </body>
 </html>
