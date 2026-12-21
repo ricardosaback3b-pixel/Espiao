@@ -243,28 +243,6 @@
       letter-spacing: 0.1em;
     }
 
-    .timer-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-    }
-
-    .timer {
-      font-variant-numeric: tabular-nums;
-      font-size: 2.35rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-align: center;
-      color: #2B2F36;
-      line-height: 1.05;
-    }
-
     .panel-section {
       background: #F8FAFC;
       border: 1px solid #E2E8F0;
@@ -433,24 +411,9 @@
       justify-content: space-between;
     }
 
-    /* Estilos refinados para a tela inicial */
     .hero-block {
       text-align: center;
       padding: 10px 8px 4px;
-    }
-
-    .hero-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      border: 1px solid #C8CDD5;
-      border-radius: 999px;
-      padding: 5px 14px;
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      color: #68707C;
-      background: #FFFFFF;
     }
 
     .hero-title {
@@ -490,51 +453,12 @@
       background: #E2E8F0;
     }
 
-    .how-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 2px;
-    }
-
-    .how-item {
-      border: 1px solid #E2E8F0;
-      background: #F8FAFC;
-      border-radius: 12px;
-      padding: 10px 6px;
-      text-align: center;
-    }
-
-    .how-num {
-      display: inline-flex;
-      width: 20px;
-      height: 20px;
-      align-items: center;
-      justify-content: center;
-      border-radius: 999px;
-      background: #2B2F36;
-      color: #FFFFFF;
-      font-size: 0.62rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .how-label {
-      display: block;
-      font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #2B2F36;
-    }
-
     .hidden { display: none !important; }
 
-    /* Adaptação para celulares com tela menor */
     @media (max-width: 420px) {
       .app { gap: 12px; }
       .card { padding: 22px 16px; border-radius: 20px; }
       .hero-title { font-size: 2rem !important; letter-spacing: 0.14em !important; }
-      .timer { font-size: 2rem; }
       .role-value { font-size: 1.55rem; }
       .code-text { font-size: 1.4rem; letter-spacing: 0.2em; }
       .locations { grid-template-columns: 1fr; }
@@ -551,7 +475,7 @@
         <span class="dot"></span>
         <span>Espião</span>
       </div>
-      <span class="pill" id="modeBadge">Modo Local</span>
+      <span class="pill" id="modeBadge">Online</span>
     </header>
 
     <!-- TELA 1: INÍCIO -->
@@ -603,14 +527,6 @@
 
       <div class="row">
         <label>
-          Tempo (min)
-          <select id="lobbyDuration">
-            <option value="3">3 min</option>
-            <option value="5" selected>5 min</option>
-            <option value="8">8 min</option>
-          </select>
-        </label>
-        <label>
           Espiões
           <select id="lobbySpies">
             <option value="1" selected>1 espião</option>
@@ -638,11 +554,6 @@
 
     <!-- TELA 3: JOGO -->
     <section class="card hidden" id="screenGame" style="gap: 16px; padding: 26px 20px;">
-      <div class="timer-wrap">
-        <span class="role-title">Tempo restante</span>
-        <div class="timer" id="timerText">05:00</div>
-      </div>
-
       <div id="starterBanner" class="panel-section hidden" style="text-align:center; padding: 10px 14px;">
         <span class="role-title" id="starterText">Começa falando: ---</span>
       </div>
@@ -812,7 +723,7 @@
     }
 
     const modeBadge = document.getElementById("modeBadge");
-    modeBadge.textContent = firebaseConfigured ? "Online (Firestore)" : "Modo Local";
+    modeBadge.textContent = firebaseConfigured ? "Online" : "Modo Local";
 
     // Identificador persistente para permitir reconexão após sair/recarregar
     let playerId = null;
@@ -837,7 +748,6 @@
       try { localStorage.removeItem("espiao_last_room"); } catch (e) {}
     };
 
-    // Preenche o último nome salvo ao abrir o jogo
     try {
       const savedName = localStorage.getItem("espiao_player_name");
       if (savedName && playerNameInput) playerNameInput.value = savedName;
@@ -853,7 +763,6 @@
 
     let unsubscribeRoom = null;
     let currentRoomCode = null;
-    let timerInterval = null;
     let localPassState = null;
     let localLobbyState = null;
     let localVoteState = null;
@@ -863,7 +772,8 @@
     };
 
     const setStatus = (id, msg) => {
-      document.getElementById(id).textContent = msg || "";
+      const el = document.getElementById(id);
+      if (el) el.textContent = msg || "";
     };
 
     const randomCode = () => {
@@ -905,7 +815,6 @@
       if (list.length === 0) return;
 
       list.forEach((p) => {
-        // Todos começam como "suspect" e 1 toque descarta para "trust"
         const state = suspectMarks[p.id] || "suspect";
         const btn = document.createElement("button");
         btn.type = "button";
@@ -923,22 +832,7 @@
       });
     };
 
-    const startTimer = (endsAtMs) => {
-      clearInterval(timerInterval);
-      const timerEl = document.getElementById("timerText");
-      const tick = () => {
-        const diff = Math.max(0, Math.floor((endsAtMs - Date.now()) / 1000));
-        const m = String(Math.floor(diff / 60)).padStart(2, "0");
-        const s = String(diff % 60).padStart(2, "0");
-        timerEl.textContent = `${m}:${s}`;
-        if (diff <= 0) clearInterval(timerInterval);
-      };
-      tick();
-      timerInterval = setInterval(tick, 500);
-    };
-
     const pickRoundData = (players, spyCount) => {
-      // Embaralhamento Fisher-Yates para escolha 100% aleatória e imparcial
       const ids = players.map((p) => p.id);
       for (let i = ids.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -947,7 +841,6 @@
       const safeSpies = Math.min(spyCount, Math.max(1, players.length - 1));
       const spies = ids.slice(0, safeSpies);
 
-      // Sorteia 12 locais para a rodada (garantindo que o local secreto está na lista)
       const shuffledLocs = [...LOCATIONS];
       for (let i = shuffledLocs.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -955,7 +848,6 @@
       }
       const roundLocations = shuffledLocs.slice(0, 12);
       const location = roundLocations[Math.floor(Math.random() * roundLocations.length)];
-      // Embaralha novamente a ordem de exibição
       for (let i = roundLocations.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [roundLocations[i], roundLocations[j]] = [roundLocations[j], roundLocations[i]];
@@ -1001,7 +893,6 @@
       if (!firebaseConfigured) {
         localLobbyState = {
           code,
-          durationMin: 5,
           spyCount: 1,
           players: [{ id: playerId, name }]
         };
@@ -1014,7 +905,6 @@
         await setDoc(doc(db, "salas_espiao", code), {
           hostId: playerId,
           status: "lobby",
-          durationMin: 5,
           spyCount: 1,
           players: [{ id: playerId, name }],
           createdAt: serverTimestamp(),
@@ -1041,7 +931,6 @@
       if (!firebaseConfigured) {
         localLobbyState = {
           code,
-          durationMin: 5,
           spyCount: 1,
           players: [{ id: playerId, name }]
         };
@@ -1062,7 +951,6 @@
         const currentPlayers = Array.isArray(data.players) ? data.players : [];
         const normalizedName = name.trim().toLowerCase();
 
-        // Reconecta pelo mesmo ID ou pelo mesmo nome exato (para recuperar a carta se saiu)
         const existingById = currentPlayers.find((p) => p.id === playerId);
         const existingByName = !existingById
           ? currentPlayers.find((p) => (p.name || "").trim().toLowerCase() === normalizedName)
@@ -1098,9 +986,7 @@
         if (data.status === "lobby") {
           showScreen("lobby");
           document.getElementById("lobbyCode").textContent = code;
-          document.getElementById("lobbyDuration").value = String(data.durationMin || 5);
           document.getElementById("lobbySpies").value = String(data.spyCount || 1);
-          document.getElementById("lobbyDuration").disabled = !isHost;
           document.getElementById("lobbySpies").disabled = !isHost;
           document.getElementById("btnStartOnline").disabled = !isHost || (data.players || []).length < 3;
 
@@ -1172,7 +1058,6 @@
           updateStarterBanner(data.players || [], data.round.starterId);
           renderLocationsGrid(data.round.locations);
           renderSuspectsGrid(alivePlayers);
-          if (data.round.endsAt) startTimer(data.round.endsAt);
 
           const btnVote = document.getElementById("btnRevealResult");
           btnVote.disabled = isEliminated || Boolean(voteReq);
@@ -1188,7 +1073,6 @@
                 : `Maioria necessária: ${needed} de ${alivePlayers.length} vivos.`)
           );
         } else if (data.status === "voting" && data.round) {
-          clearInterval(timerInterval);
           document.getElementById("voteRequestModal").classList.add("hidden");
           showScreen("vote");
 
@@ -1221,7 +1105,6 @@
           btnSkip.className = myVote === "SKIP" ? "btn-primary w-full" : "btn-secondary w-full";
           setStatus("voteStatus", `Votos computados: ${votedCount} de ${alivePlayers.length}`);
         } else if (data.status === "eliminated" && data.round) {
-          clearInterval(timerInterval);
           showScreen("result");
           document.getElementById("resultTitle").textContent = data.round.lastEliminatedId ? "Jogador Eliminado" : "Votação Pulada";
           const target = (data.players || []).find((p) => p.id === data.round.lastEliminatedId);
@@ -1236,7 +1119,6 @@
           document.getElementById("btnContinueGame").disabled = !isHost;
           document.getElementById("btnNewRound").classList.add("hidden");
         } else if (data.status === "finished" && data.round) {
-          clearInterval(timerInterval);
           showScreen("result");
           document.getElementById("resultTitle").textContent = data.round.winner === "agents" ? "Agentes Venceram!" : "Espião Venceu!";
           document.getElementById("resultPrimaryLabel").textContent = "Era o espião";
@@ -1339,10 +1221,8 @@
 
     async function startOnlineRound() {
       if (localLobbyState && !firebaseConfigured) {
-        const durationMin = Number(document.getElementById("lobbyDuration").value || 5);
         const spyCount = Number(document.getElementById("lobbySpies").value || 1);
         const { spies, location, roundLocations, starterId } = pickRoundData(localLobbyState.players, spyCount);
-        const endsAt = Date.now() + durationMin * 60 * 1000;
 
         localPassState = {
           players: localLobbyState.players,
@@ -1352,11 +1232,9 @@
           starterId,
           eliminated: [],
           index: 0,
-          endsAt,
           isRoomMode: true
         };
 
-        // No modo sala por código, mostra diretamente a SUA carta sem "Passar o celular"
         showScreen("game");
         document.getElementById("passPhoneBanner").classList.add("hidden");
         document.getElementById("btnNextPass").classList.add("hidden");
@@ -1383,7 +1261,6 @@
         updateStarterBanner(localLobbyState.players || [], starterId);
         renderLocationsGrid(roundLocations);
         renderSuspectsGrid(localLobbyState.players || []);
-        startTimer(endsAt);
         return;
       }
       if (!currentRoomCode) return;
@@ -1391,13 +1268,11 @@
       const snap = await getDoc(roomRef);
       if (!snap.exists()) return;
       const data = snap.data();
-      const durationMin = Number(document.getElementById("lobbyDuration").value || 5);
       const spyCount = Number(document.getElementById("lobbySpies").value || 1);
       const { spies, location, roundLocations, starterId } = pickRoundData(data.players || [], spyCount);
 
       await updateDoc(roomRef, {
         status: "playing",
-        durationMin,
         spyCount,
         round: {
           spies,
@@ -1406,8 +1281,7 @@
           starterId,
           eliminated: [],
           voteRequests: [],
-          votes: {},
-          endsAt: Date.now() + durationMin * 60 * 1000
+          votes: {}
         }
       });
     }
@@ -1417,9 +1291,7 @@
       currentRoomCode = localLobbyState.code;
       showScreen("lobby");
       document.getElementById("lobbyCode").textContent = localLobbyState.code;
-      document.getElementById("lobbyDuration").value = String(localLobbyState.durationMin);
       document.getElementById("lobbySpies").value = String(localLobbyState.spyCount);
-      document.getElementById("lobbyDuration").disabled = false;
       document.getElementById("lobbySpies").disabled = false;
       document.getElementById("localAddPlayerRow").classList.remove("hidden");
 
@@ -1452,7 +1324,6 @@
       renderLocalLobby();
     });
 
-    // --- MODO PASSAR O CELULAR (COM MODAL PRÓPRIO) ---
     const passModal = document.getElementById("passModal");
     const passNamesInput = document.getElementById("passNamesInput");
 
@@ -1486,7 +1357,6 @@
         starterId,
         eliminated: [],
         index: 0,
-        endsAt: Date.now() + 5 * 60 * 1000,
         isRoomMode: false
       };
 
@@ -1498,7 +1368,6 @@
     }
 
     function openLocalVoteScreen() {
-      clearInterval(timerInterval);
       const alivePlayers = localPassState.players.filter((p) => !(localPassState.eliminated || []).includes(p.id));
       localVoteState = {
         alivePlayers,
@@ -1592,7 +1461,6 @@
       }
     }
 
-    // --- EVENTOS DE PASSAR O CELULAR ---
     function preparePassTurn() {
       const p = localPassState.players[localPassState.index];
       const isLast = localPassState.index === localPassState.players.length - 1;
@@ -1608,7 +1476,6 @@
       btnNext.classList.remove("hidden");
       btnNext.textContent = isLast ? "Iniciar Discussão" : "Próximo Jogador";
 
-      // Esconde o botão de votação enquanto ainda passa as cartas
       document.getElementById("btnRevealResult").classList.add("hidden");
       setStatus("gameVoteStatus", "");
     }
@@ -1644,7 +1511,6 @@
         btnVote.disabled = false;
         btnVote.textContent = "Votar";
         setStatus("gameVoteStatus", "Deixem o celular no centro e toquem em Votar quando combinarem.");
-        startTimer(localPassState.endsAt);
       } else {
         localPassState.index += 1;
         preparePassTurn();
@@ -1783,7 +1649,6 @@
         });
       } else if (localPassState) {
         showScreen("game");
-        startTimer(localPassState.endsAt);
       }
     });
 
@@ -1801,7 +1666,7 @@
       } else if (localPassState) {
         const spyCount = localPassState.players.length >= 7 ? 2 : 1;
         const { spies, location, roundLocations, starterId } = pickRoundData(localPassState.players, spyCount);
-        localPassState = { ...localPassState, spies, location, roundLocations, starterId, eliminated: [], index: 0, endsAt: Date.now() + 5 * 60 * 1000, isRoomMode: false };
+        localPassState = { ...localPassState, spies, location, roundLocations, starterId, eliminated: [], index: 0, isRoomMode: false };
         document.getElementById("starterBanner").classList.add("hidden");
         renderLocationsGrid(roundLocations);
         renderSuspectsGrid(localPassState.players || []);
@@ -1811,7 +1676,6 @@
     });
 
     document.getElementById("btnBackHome").addEventListener("click", () => {
-      clearInterval(timerInterval);
       if (unsubscribeRoom) unsubscribeRoom();
       clearLastRoom();
       currentRoomCode = null;
@@ -1821,7 +1685,6 @@
       showScreen("home");
     });
 
-    // --- EVENTOS DA TELA INICIAL, LOBBY E TOGGLES ---
     document.getElementById("btnCreateRoom").addEventListener("click", createRoom);
     document.getElementById("btnJoinRoom").addEventListener("click", joinRoom);
     document.getElementById("btnPassPhone").addEventListener("click", openPassModal);
@@ -1866,7 +1729,6 @@
 
     renderLocationsGrid();
 
-    // Reconexão automática para a última sala ativa se a pessoa recarregou/saiu sem clicar em Sair
     if (firebaseConfigured) {
       try {
         const lastRoom = localStorage.getItem("espiao_last_room");
@@ -1888,7 +1750,6 @@
       } catch (e) {}
     }
 
-    // Re-verifica rapidamente a versão da página quando o usuário volta para a aba do celular
     let lastCheckedHtml = null;
     const checkForUpdates = async () => {
       try {
