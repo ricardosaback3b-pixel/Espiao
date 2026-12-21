@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Espião — Jogo em Grupo</title>
+  <!-- Tailwind CSS para utilitários e responsividade -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #2B2F36;
+      --muted: #68707C;
+      --danger: #8E1B1E;
+      --accent: #1D4373;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Montserrat', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      text-transform: uppercase;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    h1, h2, h3, .brand, .role-value, .code-text, .timer {
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: 0.12em;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--danger);
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid #E2E8F0;
+      border-radius: 24px;
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 8px 30px rgba(43, 47, 54, 0.05);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    p.muted { color: var(--muted); font-size: 0.8rem; line-height: 1.5; letter-spacing: 0.05em; }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      outline: none;
+      font-family: 'Montserrat', sans-serif;
+      text-transform: uppercase;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    input::placeholder {
+      color: #94A3B8;
+      letter-spacing: 0.08em;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--text);
+      background: #FFFFFF;
+    }
+
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; min-width: 0; }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: 'Montserrat', sans-serif;
+      transition: transform 0.08s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: #2B2F36;
+      color: #FFFFFF;
+    }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      color: #2B2F36;
+      border: 1px solid #C8CDD5;
+    }
+
+    .btn-danger {
+      background: #8E1B1E;
+      color: #FFFFFF;
+      border: 1px solid #8E1B1E;
+    }
+
+    .players {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .badge {
+      font-size: 0.62rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #2B2F36;
+      color: #FFFFFF;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .role-box {
+      border-radius: 20px;
+      padding: 26px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 18px rgba(43, 47, 54, 0.04);
+    }
+
+    .role-agent {
+      background: linear-gradient(180deg, rgba(29, 67, 115, 0.09) 0%, rgba(29, 67, 115, 0.03) 100%);
+      border-color: rgba(29, 67, 115, 0.35);
+    }
+
+    .role-agent .role-value {
+      color: #1D4373;
+    }
+
+    .role-spy {
+      background: linear-gradient(180deg, rgba(142, 27, 30, 0.09) 0%, rgba(142, 27, 30, 0.03) 100%);
+      border-color: rgba(142, 27, 30, 0.35);
+    }
+
+    .role-spy .role-value {
+      color: #8E1B1E;
+    }
+
+    .role-title {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .role-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    .timer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 2.35rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-align: center;
+      color: #2B2F36;
+      line-height: 1.05;
+    }
+
+    .panel-section {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .locations {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .loc-chip {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      color: #2B2F36;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      box-shadow: 0 1px 2px rgba(43, 47, 54, 0.03);
+    }
+
+    .loc-chip.crossed {
+      opacity: 0.42;
+      text-decoration: line-through;
+      background: #F1F5F9;
+      box-shadow: none;
+    }
+
+    .suspect-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      color: #2B2F36;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+
+    .suspect-chip > span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .suspect-chip.state-trust {
+      background: rgba(29, 67, 115, 0.06);
+      border-color: rgba(29, 67, 115, 0.35);
+      color: #1D4373;
+      opacity: 0.72;
+    }
+
+    .suspect-chip.state-suspect {
+      background: rgba(142, 27, 30, 0.06);
+      border-color: rgba(142, 27, 30, 0.35);
+      color: #8E1B1E;
+    }
+
+    .suspect-tag {
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(43, 47, 54, 0.08);
+      flex-shrink: 0;
+    }
+
+    .suspect-chip.state-trust .suspect-tag {
+      background: #1D4373;
+      color: #FFFFFF;
+    }
+
+    .suspect-chip.state-suspect .suspect-tag {
+      background: #8E1B1E;
+      color: #FFFFFF;
+    }
+
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 16px 18px;
+    }
+
+    .code-text {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: #2B2F36;
+      margin-top: 2px;
+    }
+
+    .status {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 47, 54, 0.45);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 24px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(43, 47, 54, 0.22);
+    }
+
+    .screen-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .screen-header h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #2B2F36;
+    }
+
+    .vote-option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 15px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Estilos refinados para a tela inicial */
+    .hero-block {
+      text-align: center;
+      padding: 10px 8px 4px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #C8CDD5;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #68707C;
+      background: #FFFFFF;
+    }
+
+    .hero-title {
+      margin-top: 14px;
+      font-size: 2.3rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #2B2F36;
+      line-height: 1.05;
+    }
+
+    .hero-sub {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: #68707C;
+      line-height: 1.5;
+    }
+
+    .divider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #68707C;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      margin: 2px 0;
+    }
+
+    .divider-row::before,
+    .divider-row::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #E2E8F0;
+    }
+
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .how-item {
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .how-num {
+      display: inline-flex;
+      width: 20px;
+      height: 20px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: #2B2F36;
+      color: #FFFFFF;
+      font-size: 0.62rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .how-label {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #2B2F36;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Adaptação para celulares com tela menor */
+    @media (max-width: 420px) {
+      .app { gap: 12px; }
+      .card { padding: 22px 16px; border-radius: 20px; }
+      .hero-title { font-size: 2rem !important; letter-spacing: 0.14em !important; }
+      .timer { font-size: 2rem; }
+      .role-value { font-size: 1.55rem; }
+      .code-text { font-size: 1.4rem; letter-spacing: 0.2em; }
+      .locations { grid-template-columns: 1fr; }
+      .row { gap: 8px; }
+      button { padding: 13px 12px; font-size: 0.72rem; letter-spacing: 0.08em; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Cabeçalho -->
+    <header>
+      <div class="brand">
+        <span class="dot"></span>
+        <span>Espião</span>
+      </div>
+      <span class="pill" id="modeBadge">Modo Local</span>
+    </header>
+
+    <!-- TELA 1: INÍCIO -->
+    <section class="card" id="screenHome" style="gap: 20px; padding: 32px 24px;">
+      <div class="hero-block" style="padding: 4px 0 6px;">
+        <h1 class="hero-title" style="margin-top:0; font-size:2.4rem; letter-spacing:0.2em;">
+          ESPI<span style="color:#8E1B1E;">Ã</span><span style="color:#1D4373;">O</span>
+        </h1>
+        <p class="hero-sub" style="margin-top:6px; font-size:0.7rem; letter-spacing:0.18em;">
+          DEDUÇÃO • BLEFE • FAMÍLIA
+        </p>
+      </div>
+
+      <label style="font-size: 0.72rem; letter-spacing: 0.16em;">
+        Seu nome
+        <input
+          id="playerName"
+          type="text"
+          maxlength="20"
+          placeholder="EX.: LUCAS"
+          style="padding: 18px 18px; font-size: 1rem; border-radius: 16px;"
+        />
+      </label>
+
+      <div class="row">
+        <button class="btn-primary" id="btnCreateRoom" type="button">Criar Sala</button>
+        <button class="btn-secondary" id="btnPassPhone" type="button">Passar Celular</button>
+      </div>
+
+      <div class="divider-row">OU</div>
+
+      <div class="row">
+        <input id="joinCode" type="text" maxlength="4" placeholder="CÓDIGO" style="text-align:center;" />
+        <button class="btn-secondary" id="btnJoinRoom" type="button" style="flex:0.65;">Entrar</button>
+      </div>
+
+      <div class="status" id="homeStatus" style="text-align:center;"></div>
+    </section>
+
+    <!-- TELA 2: LOBBY -->
+    <section class="card hidden" id="screenLobby" style="gap: 20px; padding: 28px 22px;">
+      <div class="code-box">
+        <div>
+          <div class="role-title">Código da sala</div>
+          <div class="code-text" id="lobbyCode">----</div>
+        </div>
+        <button class="btn-secondary" id="btnCopyCode" type="button" style="padding: 10px 16px; font-size: 0.7rem; border-radius: 12px;">Copiar</button>
+      </div>
+
+      <div class="row">
+        <label>
+          Tempo (min)
+          <select id="lobbyDuration">
+            <option value="3">3 min</option>
+            <option value="5" selected>5 min</option>
+            <option value="8">8 min</option>
+          </select>
+        </label>
+        <label>
+          Espiões
+          <select id="lobbySpies">
+            <option value="1" selected>1 espião</option>
+            <option value="2">2 espiões</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="panel-section">
+        <div class="role-title" style="margin-bottom:10px">Jogadores na sala</div>
+        <div class="players" id="lobbyPlayers"></div>
+      </div>
+
+      <div class="row hidden" id="localAddPlayerRow">
+        <input id="localNewPlayerName" type="text" maxlength="20" placeholder="Adicionar jogador" />
+        <button class="btn-secondary" id="btnAddLocalPlayer" type="button" style="flex:0.45; font-size: 1.1rem;">+</button>
+      </div>
+
+      <div class="row">
+        <button class="btn-primary" id="btnStartOnline" type="button">Iniciar Partida</button>
+        <button class="btn-secondary" id="btnLeaveLobby" type="button" style="flex:0.55">Sair</button>
+      </div>
+      <div class="status" id="lobbyStatus" style="text-align:center;"></div>
+    </section>
+
+    <!-- TELA 3: JOGO -->
+    <section class="card hidden" id="screenGame" style="gap: 16px; padding: 26px 20px;">
+      <div class="timer-wrap">
+        <span class="role-title">Tempo restante</span>
+        <div class="timer" id="timerText">05:00</div>
+      </div>
+
+      <div id="passPhoneBanner" class="panel-section hidden" style="text-align:center; padding: 20px 16px;">
+        <p class="muted" id="passPhonePrompt" style="font-weight:600; color:#2B2F36;">Passe o celular para o jogador.</p>
+        <button class="btn-primary" id="btnRevealPass" type="button" style="width:100%; margin-top:14px;">
+          Ver Minha Carta
+        </button>
+      </div>
+
+      <button class="btn-secondary hidden" id="btnToggleRoleCard" type="button" style="width:100%;">
+        Ver minha carta
+      </button>
+
+      <div class="role-box role-agent hidden" id="roleCard">
+        <div class="role-title" id="roleLabel">Sua função</div>
+        <div class="role-value" id="roleValue">---</div>
+        <p class="muted" id="roleHint"></p>
+      </div>
+
+      <div class="panel-section" id="locationsSection">
+        <div class="flex items-center justify-between gap-2">
+          <div class="role-title">Locais possíveis</div>
+          <button class="btn-secondary" id="btnToggleLocations" type="button" style="padding:10px 16px; font-size:0.7rem; border-radius:999px;">
+            Ver locais
+          </button>
+        </div>
+        <div class="locations hidden" id="locationsGrid" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="panel-section" id="suspectsSection">
+        <div class="flex items-center justify-between gap-2">
+          <div class="role-title">Lista de suspeitos</div>
+          <button class="btn-secondary" id="btnToggleSuspects" type="button" style="padding:10px 16px; font-size:0.7rem; border-radius:999px;">
+            Ver suspeitos
+          </button>
+        </div>
+        <div class="players hidden" id="suspectsGrid" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="row" style="margin-top: 2px;">
+        <button class="btn-secondary hidden" id="btnNextPass" type="button">Próximo Jogador</button>
+        <button class="btn-danger" id="btnRevealResult" type="button">Chamar Votação</button>
+      </div>
+      <div class="status" id="gameVoteStatus" style="text-align:center;"></div>
+    </section>
+
+    <!-- TELA 4: VOTAÇÃO -->
+    <section class="card hidden" id="screenVote" style="gap: 18px; padding: 28px 22px;">
+      <div class="screen-header">
+        <h2>Votação</h2>
+        <p class="muted">Escolha quem vocês acham que é o espião ou pule a votação.</p>
+      </div>
+
+      <div id="voteTurnBanner" class="hidden" style="text-align:center;">
+        <span class="badge" id="voteTurnLabel" style="padding: 6px 14px; font-size: 0.68rem;">Vez de votar</span>
+      </div>
+
+      <div class="players" id="votePlayersList"></div>
+
+      <button class="btn-secondary w-full" id="btnSkipVote" type="button">Pular Votação</button>
+      <div class="status" id="voteStatus" style="text-align:center;"></div>
+    </section>
+
+    <!-- TELA 5: RESULTADO -->
+    <section class="card hidden" id="screenResult" style="gap: 18px; padding: 28px 22px;">
+      <div class="screen-header">
+        <h2 id="resultTitle">Fim da Rodada</h2>
+      </div>
+      <div class="role-box role-spy">
+        <div class="role-title" id="resultPrimaryLabel">Era o espião</div>
+        <div class="role-value" id="resultSpies">---</div>
+      </div>
+      <div class="role-box role-agent">
+        <div class="role-title" id="resultSecondaryLabel">Local secreto</div>
+        <div class="role-value" id="resultLocation">---</div>
+      </div>
+      <div class="row">
+        <button class="btn-primary hidden" id="btnContinueGame" type="button">Continuar Jogo</button>
+        <button class="btn-primary" id="btnNewRound" type="button">Nova Rodada</button>
+        <button class="btn-secondary" id="btnBackHome" type="button" style="flex:0.55">Início</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE CONFIGURAÇÃO DO MODO PASSAR O CELULAR -->
+  <div class="modal-backdrop hidden" id="passModal">
+    <div class="modal-card">
+      <div>
+        <h3 class="text-lg font-bold">Modo Passar o Celular</h3>
+        <p class="muted mt-1">Digite os nomes dos jogadores separados por vírgula (mínimo 3).</p>
+      </div>
+      <textarea id="passNamesInput" rows="3" placeholder="Ex.: Ana, Bruno, Carla, Diego"></textarea>
+      <div class="status" id="passModalStatus"></div>
+      <div class="row">
+        <button class="btn-secondary" id="btnCancelPassModal" type="button">Cancelar</button>
+        <button class="btn-primary" id="btnConfirmPassModal" type="button">Começar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PEDIDO DE VOTAÇÃO -->
+  <div class="modal-backdrop hidden" id="voteRequestModal">
+    <div class="modal-card" style="text-align:center;">
+      <div>
+        <div class="role-title" style="margin-bottom:6px;">Pedido de votação</div>
+        <h3 class="text-lg font-bold" id="voteRequestTitle">Alguém sugeriu uma votação</h3>
+        <p class="muted mt-1" id="voteRequestSubtitle">Você aceita começar a votação agora?</p>
+      </div>
+      <div class="status" id="voteRequestProgress"></div>
+      <div class="row">
+        <button class="btn-secondary" id="btnRejectVoteReq" type="button">Recusar</button>
+        <button class="btn-primary" id="btnAcceptVoteReq" type="button">Aceitar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Configuração do Firebase (projeto Jogo espiao)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDkhBW--MkKftRjI9BhUMKt6LsclOpewA4",
+      authDomain: "jogo-74bb5.firebaseapp.com",
+      projectId: "jogo-74bb5",
+      storageBucket: "jogo-74bb5.firebasestorage.app",
+      messagingSenderId: "1052936291549",
+      appId: "1:1052936291549:web:9bf083a9801498141c4734"
+    };
+
+    const LOCATIONS = [
+      // Grupo: Água e lazer
+      "Praia", "Piscina", "Parque Aquático", "Cachoeira", "Clube", "Cruzeiro",
+      // Grupo: Animais e natureza
+      "Zoológico", "Aquário", "Pet Shop", "Fazenda", "Parque", "Floresta",
+      // Grupo: Saúde
+      "Hospital", "Clínica", "Farmácia", "Posto de Saúde", "Consultório Dentário", "Ambulância",
+      // Grupo: Comida e bebida
+      "Restaurante", "Churrasco", "Padaria", "Lanchonete", "Pizzaria", "Supermercado",
+      // Grupo: Transporte
+      "Aeroporto", "Rodoviária", "Estação de Trem", "Posto de Gasolina", "Oficina Mecânica", "Estacionamento",
+      // Grupo: Estudo e cultura
+      "Escola", "Universidade", "Biblioteca", "Museu", "Cinema", "Teatro",
+      // Grupo: Comércio e serviços
+      "Shopping", "Banco", "Loja de Roupas", "Salão de Beleza", "Barbearia", "Academia"
+    ];
+
+    const SAMPLE_NAMES = [
+      "Lucas", "Marina", "Gabriel", "Camila", "Rafael", "Juliana",
+      "Matheus", "Beatriz", "Thiago", "Larissa", "Pedro", "Sofia"
+    ];
+    const playerNameInput = document.getElementById("playerName");
+    if (playerNameInput) {
+      const randomName = SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)];
+      playerNameInput.placeholder = `Ex.: ${randomName}`;
+    }
+
+    const firebaseConfigured = !firebaseConfig.apiKey.startsWith("SUA_");
+    let db = null;
+    if (firebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+    }
+
+    const modeBadge = document.getElementById("modeBadge");
+    modeBadge.textContent = firebaseConfigured ? "Online (Firestore)" : "Modo Local";
+
+    // Identificador de sessão em memória (com fallback seguro)
+    const playerId = crypto.randomUUID().slice(0, 8);
+
+    const screens = {
+      home: document.getElementById("screenHome"),
+      lobby: document.getElementById("screenLobby"),
+      game: document.getElementById("screenGame"),
+      vote: document.getElementById("screenVote"),
+      result: document.getElementById("screenResult")
+    };
+
+    let unsubscribeRoom = null;
+    let currentRoomCode = null;
+    let timerInterval = null;
+    let localPassState = null;
+    let localLobbyState = null;
+    let localVoteState = null;
+
+    const showScreen = (name) => {
+      Object.entries(screens).forEach(([k, el]) => el.classList.toggle("hidden", k !== name));
+    };
+
+    const setStatus = (id, msg) => {
+      document.getElementById(id).textContent = msg || "";
+    };
+
+    const randomCode = () => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    };
+
+    const getName = () => {
+      const val = document.getElementById("playerName").value.trim();
+      if (!val) {
+        setStatus("homeStatus", "Digite seu nome antes de continuar.");
+        return null;
+      }
+      return val;
+    };
+
+    const renderLocationsGrid = () => {
+      const grid = document.getElementById("locationsGrid");
+      grid.innerHTML = "";
+      LOCATIONS.forEach((loc) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "loc-chip";
+        btn.textContent = loc;
+        btn.addEventListener("click", () => btn.classList.toggle("crossed"));
+        grid.appendChild(btn);
+      });
+    };
+
+    const suspectMarks = {};
+    const renderSuspectsGrid = (players = []) => {
+      const grid = document.getElementById("suspectsGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const list = players.filter((p) => p.id !== playerId);
+      if (list.length === 0) return;
+
+      list.forEach((p) => {
+        // Todos começam como "suspect" e 1 toque descarta para "trust"
+        const state = suspectMarks[p.id] || "suspect";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "suspect-chip" + (state === "trust" ? " state-trust" : " state-suspect");
+
+        const label = state === "trust" ? "Descartado" : "Suspeito";
+        btn.innerHTML = `<span>${p.name}</span><span class="suspect-tag">${label}</span>`;
+
+        btn.addEventListener("click", () => {
+          const cur = suspectMarks[p.id] || "suspect";
+          suspectMarks[p.id] = cur === "suspect" ? "trust" : "suspect";
+          renderSuspectsGrid(list);
+        });
+        grid.appendChild(btn);
+      });
+    };
+
+    const startTimer = (endsAtMs) => {
+      clearInterval(timerInterval);
+      const timerEl = document.getElementById("timerText");
+      const tick = () => {
+        const diff = Math.max(0, Math.floor((endsAtMs - Date.now()) / 1000));
+        const m = String(Math.floor(diff / 60)).padStart(2, "0");
+        const s = String(diff % 60).padStart(2, "0");
+        timerEl.textContent = `${m}:${s}`;
+        if (diff <= 0) clearInterval(timerInterval);
+      };
+      tick();
+      timerInterval = setInterval(tick, 500);
+    };
+
+    const pickRoundData = (players, spyCount) => {
+      // Embaralhamento Fisher-Yates para escolha 100% aleatória e imparcial
+      const ids = players.map((p) => p.id);
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      const safeSpies = Math.min(spyCount, Math.max(1, players.length - 1));
+      const spies = ids.slice(0, safeSpies);
+      const location = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      return { spies, location };
+    };
+
+    const copyTextFallback = (text) => {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand("copy");
+      } catch (e) {
+        console.error("Erro ao copiar:", e);
+      }
+      document.body.removeChild(textarea);
+    };
+
+    async function createRoom() {
+      const name = getName();
+      if (!name) return;
+      const code = randomCode();
+
+      if (!firebaseConfigured) {
+        localLobbyState = {
+          code,
+          durationMin: 5,
+          spyCount: 1,
+          players: [{ id: playerId, name }]
+        };
+        renderLocalLobby();
+        return;
+      }
+
+      try {
+        setStatus("homeStatus", "Criando sala...");
+        await setDoc(doc(db, "salas_espiao", code), {
+          hostId: playerId,
+          status: "lobby",
+          durationMin: 5,
+          spyCount: 1,
+          players: [{ id: playerId, name }],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        setStatus("homeStatus", "");
+        subscribeRoom(code);
+      } catch (err) {
+        console.error("Erro ao criar sala:", err);
+        setStatus("homeStatus", "Erro ao criar sala. Confira as regras do Firestore.");
+      }
+    }
+
+    async function joinRoom() {
+      const name = getName();
+      if (!name) return;
+      const code = document.getElementById("joinCode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length !== 4) {
+        setStatus("homeStatus", "Informe um código de 4 letras.");
+        return;
+      }
+
+      if (!firebaseConfigured) {
+        localLobbyState = {
+          code,
+          durationMin: 5,
+          spyCount: 1,
+          players: [{ id: playerId, name }]
+        };
+        renderLocalLobby();
+        return;
+      }
+
+      const roomRef = doc(db, "salas_espiao", code);
+      try {
+        setStatus("homeStatus", "Conectando à sala...");
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          setStatus("homeStatus", "Sala não encontrada.");
+          return;
+        }
+
+        const data = snap.data();
+        const currentPlayers = Array.isArray(data.players) ? data.players : [];
+        const exists = currentPlayers.some((p) => p.id === playerId);
+        const players = exists ? currentPlayers : [...currentPlayers, { id: playerId, name }];
+        if (!exists) {
+          await updateDoc(roomRef, { players, updatedAt: serverTimestamp() });
+        }
+        setStatus("homeStatus", "");
+        subscribeRoom(code);
+      } catch (err) {
+        console.error("Erro ao entrar na sala:", err);
+        setStatus("homeStatus", "Erro ao entrar na sala. Confira as regras do Firestore.");
+      }
+    }
+
+    function subscribeRoom(code) {
+      if (unsubscribeRoom) unsubscribeRoom();
+      currentRoomCode = code;
+      const roomRef = doc(db, "salas_espiao", code);
+
+      unsubscribeRoom = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const isHost = data.hostId === playerId;
+
+        if (data.status === "lobby") {
+          showScreen("lobby");
+          document.getElementById("lobbyCode").textContent = code;
+          document.getElementById("lobbyDuration").value = String(data.durationMin || 5);
+          document.getElementById("lobbySpies").value = String(data.spyCount || 1);
+          document.getElementById("lobbyDuration").disabled = !isHost;
+          document.getElementById("lobbySpies").disabled = !isHost;
+          document.getElementById("btnStartOnline").disabled = !isHost || (data.players || []).length < 1;
+
+          const list = document.getElementById("lobbyPlayers");
+          list.innerHTML = "";
+          (data.players || []).forEach((p) => {
+            const div = document.createElement("div");
+            div.className = "player-item";
+            div.innerHTML = `<span>${p.name}</span>${p.id === data.hostId ? '<span class="badge">Host</span>' : ""}`;
+            list.appendChild(div);
+          });
+          setStatus("lobbyStatus", isHost ? "Pronto para iniciar (ou aguarde mais jogadores)." : "Aguardando o host iniciar...");
+        } else if (data.status === "playing" && data.round) {
+          showScreen("game");
+          document.getElementById("passPhoneBanner").classList.add("hidden");
+          document.getElementById("btnNextPass").classList.add("hidden");
+          document.getElementById("btnRevealResult").classList.remove("hidden");
+
+          const isSpy = (data.round.spies || []).includes(playerId);
+          const eliminated = data.round.eliminated || [];
+          const alivePlayers = (data.players || []).filter((p) => !eliminated.includes(p.id));
+          const reqs = (data.round.voteRequests || []).filter((id) => alivePlayers.some((p) => p.id === id));
+          const needed = Math.floor(alivePlayers.length / 2) + 1;
+          const isEliminated = eliminated.includes(playerId);
+
+          const voteReq = data.round.voteRequest || null;
+          const voteReqModal = document.getElementById("voteRequestModal");
+          const isRequester = voteReq && voteReq.byId === playerId;
+          if (voteReq && !isEliminated && !isRequester) {
+            const requester = (data.players || []).find((p) => p.id === voteReq.byId);
+            const requesterName = requester ? requester.name : "Alguém";
+            const accepts = (voteReq.accepts || []).filter((id) => alivePlayers.some((p) => p.id === id));
+            const rejects = (voteReq.rejects || []).filter((id) => alivePlayers.some((p) => p.id === id));
+            const alreadyAnswered = accepts.includes(playerId) || rejects.includes(playerId);
+
+            document.getElementById("voteRequestTitle").textContent = `${requesterName} sugeriu uma votação`;
+            document.getElementById("voteRequestSubtitle").textContent = "Você aceita começar a votação agora?";
+            document.getElementById("voteRequestProgress").textContent = `Aceites: ${accepts.length}/${needed} • Recusas: ${rejects.length}`;
+            document.getElementById("btnAcceptVoteReq").disabled = alreadyAnswered;
+            document.getElementById("btnRejectVoteReq").disabled = alreadyAnswered;
+            voteReqModal.classList.remove("hidden");
+          } else {
+            voteReqModal.classList.add("hidden");
+          }
+
+          const roleCard = document.getElementById("roleCard");
+          roleCard.className = `role-box ${isSpy ? "role-spy" : "role-agent"} hidden`;
+          const btnToggleRole = document.getElementById("btnToggleRoleCard");
+          btnToggleRole.classList.remove("hidden");
+          btnToggleRole.textContent = "Ver minha carta";
+          document.getElementById("roleLabel").textContent = isEliminated
+            ? "Você foi eliminado"
+            : (isSpy ? "Sua função" : "Local secreto");
+          document.getElementById("roleValue").textContent = isSpy ? "ESPIÃO" : data.round.location;
+          document.getElementById("roleHint").textContent = isEliminated
+            ? "Acompanhe a partida em silêncio."
+            : (isSpy
+              ? "Disfarce-se e descubra o local pelas perguntas."
+              : "Faça perguntas sem entregar o local de cara.");
+
+          document.getElementById("locationsSection").classList.toggle("hidden", !isSpy || isEliminated);
+          document.getElementById("suspectsSection").classList.toggle("hidden", isSpy || isEliminated);
+          renderSuspectsGrid(alivePlayers);
+          if (data.round.endsAt) startTimer(data.round.endsAt);
+
+          const btnVote = document.getElementById("btnRevealResult");
+          btnVote.disabled = isEliminated || Boolean(voteReq);
+          btnVote.textContent = voteReq
+            ? (isRequester ? "Votação solicitada" : "Aguardando respostas...")
+            : "Chamar Votação";
+          setStatus(
+            "gameVoteStatus",
+            isEliminated
+              ? "Você já foi eliminado nesta rodada."
+              : (isRequester
+                ? "Votação solicitada! Aguardando os outros jogadores aceitarem."
+                : `Maioria necessária: ${needed} de ${alivePlayers.length} vivos.`)
+          );
+        } else if (data.status === "voting" && data.round) {
+          clearInterval(timerInterval);
+          document.getElementById("voteRequestModal").classList.add("hidden");
+          showScreen("vote");
+
+          const eliminated = data.round.eliminated || [];
+          const alivePlayers = (data.players || []).filter((p) => !eliminated.includes(p.id));
+          const isEliminated = eliminated.includes(playerId);
+          const votes = data.round.votes || {};
+          const myVote = votes[playerId];
+          const votedCount = Object.keys(votes).length;
+
+          document.getElementById("voteTurnBanner").classList.remove("hidden");
+          document.getElementById("voteTurnLabel").textContent = isEliminated
+            ? "Você está eliminado"
+            : (myVote ? "Voto registrado" : "Escolha quem votar");
+
+          const list = document.getElementById("votePlayersList");
+          list.innerHTML = "";
+          alivePlayers.forEach((p) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = myVote === p.id ? "btn-danger vote-option-btn" : "btn-secondary vote-option-btn";
+            btn.disabled = isEliminated || Boolean(myVote);
+            btn.innerHTML = `<span>${p.name}</span>${myVote === p.id ? '<span class="badge">Seu voto</span>' : ""}`;
+            btn.addEventListener("click", () => castOnlineVote(p.id));
+            list.appendChild(btn);
+          });
+
+          const btnSkip = document.getElementById("btnSkipVote");
+          btnSkip.disabled = isEliminated || Boolean(myVote);
+          btnSkip.className = myVote === "SKIP" ? "btn-primary w-full" : "btn-secondary w-full";
+          setStatus("voteStatus", `Votos computados: ${votedCount} de ${alivePlayers.length}`);
+        } else if (data.status === "eliminated" && data.round) {
+          clearInterval(timerInterval);
+          showScreen("result");
+          document.getElementById("resultTitle").textContent = data.round.lastEliminatedId ? "Jogador Eliminado" : "Votação Pulada";
+          const target = (data.players || []).find((p) => p.id === data.round.lastEliminatedId);
+          const wasSpy = target && (data.round.spies || []).includes(target.id);
+          document.getElementById("resultPrimaryLabel").textContent = target ? target.name : "Resultado";
+          document.getElementById("resultSpies").textContent = target
+            ? (wasSpy ? "Era o Espião!" : "Não era o Espião")
+            : "Ninguém foi eliminado";
+          document.getElementById("resultSecondaryLabel").textContent = "Situação";
+          document.getElementById("resultLocation").textContent = "A rodada continua";
+          document.getElementById("btnContinueGame").classList.remove("hidden");
+          document.getElementById("btnContinueGame").disabled = !isHost;
+          document.getElementById("btnNewRound").classList.add("hidden");
+        } else if (data.status === "finished" && data.round) {
+          clearInterval(timerInterval);
+          showScreen("result");
+          document.getElementById("resultTitle").textContent = data.round.winner === "agents" ? "Agentes Venceram!" : "Espião Venceu!";
+          document.getElementById("resultPrimaryLabel").textContent = "Era o espião";
+          document.getElementById("resultSecondaryLabel").textContent = "Local secreto";
+          const spyNames = (data.players || [])
+            .filter((p) => (data.round.spies || []).includes(p.id))
+            .map((p) => p.name);
+          document.getElementById("resultSpies").textContent = spyNames.join(", ") || "---";
+          document.getElementById("resultLocation").textContent = data.round.location || "---";
+          document.getElementById("btnContinueGame").classList.add("hidden");
+          document.getElementById("btnNewRound").classList.remove("hidden");
+          document.getElementById("btnNewRound").disabled = !isHost;
+        }
+      }, () => {
+        setStatus("lobbyStatus", "Erro de sincronização com a sala.");
+      });
+    }
+
+    async function castOnlineVote(targetId) {
+      if (!currentRoomCode || !db) return;
+      const roomRef = doc(db, "salas_espiao", currentRoomCode);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (data.status !== "voting" || !data.round) return;
+
+      const eliminated = data.round.eliminated || [];
+      const alivePlayers = (data.players || []).filter((p) => !eliminated.includes(p.id));
+      const votes = { ...(data.round.votes || {}), [playerId]: targetId };
+
+      if (Object.keys(votes).length < alivePlayers.length) {
+        await updateDoc(roomRef, { "round.votes": votes });
+        return;
+      }
+
+      const tally = tallyVotes(votes);
+      if (!tally.eliminatedId) {
+        await updateDoc(roomRef, {
+          status: "eliminated",
+          "round.votes": {},
+          "round.voteRequests": [],
+          "round.lastEliminatedId": null
+        });
+        return;
+      }
+
+      const newEliminated = [...eliminated, tally.eliminatedId];
+      const remainingSpies = (data.round.spies || []).filter((id) => !newEliminated.includes(id));
+      const remainingAlive = (data.players || []).filter((p) => !newEliminated.includes(p.id));
+
+      if (remainingSpies.length === 0) {
+        await updateDoc(roomRef, {
+          status: "finished",
+          "round.eliminated": newEliminated,
+          "round.votes": {},
+          "round.voteRequests": [],
+          "round.winner": "agents"
+        });
+      } else if (remainingAlive.length <= remainingSpies.length + 1) {
+        await updateDoc(roomRef, {
+          status: "finished",
+          "round.eliminated": newEliminated,
+          "round.votes": {},
+          "round.voteRequests": [],
+          "round.winner": "spies"
+        });
+      } else {
+        await updateDoc(roomRef, {
+          status: "eliminated",
+          "round.eliminated": newEliminated,
+          "round.votes": {},
+          "round.voteRequests": [],
+          "round.lastEliminatedId": tally.eliminatedId
+        });
+      }
+    }
+
+    function tallyVotes(votes) {
+      const counts = {};
+      Object.values(votes).forEach((target) => {
+        counts[target] = (counts[target] || 0) + 1;
+      });
+      let topTarget = null;
+      let topCount = 0;
+      let tie = false;
+      Object.entries(counts).forEach(([target, count]) => {
+        if (count > topCount) {
+          topTarget = target;
+          topCount = count;
+          tie = false;
+        } else if (count === topCount) {
+          tie = true;
+        }
+      });
+      if (tie || !topTarget || topTarget === "SKIP") {
+        return { eliminatedId: null, skipped: true };
+      }
+      return { eliminatedId: topTarget, skipped: false };
+    }
+
+    async function startOnlineRound() {
+      if (localLobbyState && !firebaseConfigured) {
+        const durationMin = Number(document.getElementById("lobbyDuration").value || 5);
+        const spyCount = Number(document.getElementById("lobbySpies").value || 1);
+        const { spies, location } = pickRoundData(localLobbyState.players, spyCount);
+        const endsAt = Date.now() + durationMin * 60 * 1000;
+
+        localPassState = {
+          players: localLobbyState.players,
+          spies,
+          location,
+          eliminated: [],
+          index: 0,
+          endsAt,
+          isRoomMode: true
+        };
+
+        // No modo sala por código, mostra diretamente a SUA carta sem "Passar o celular"
+        showScreen("game");
+        document.getElementById("passPhoneBanner").classList.add("hidden");
+        document.getElementById("btnNextPass").classList.add("hidden");
+        const btnVote = document.getElementById("btnRevealResult");
+        btnVote.classList.remove("hidden");
+        btnVote.disabled = false;
+        btnVote.textContent = "Chamar Votação";
+        setStatus("gameVoteStatus", "No modo local, a votação abre direto para todos.");
+
+        const isSpy = spies.includes(playerId);
+        const roleCard = document.getElementById("roleCard");
+        roleCard.className = `role-box ${isSpy ? "role-spy" : "role-agent"} hidden`;
+        const btnToggleRole = document.getElementById("btnToggleRoleCard");
+        btnToggleRole.classList.remove("hidden");
+        btnToggleRole.textContent = "Ver minha carta";
+        document.getElementById("roleLabel").textContent = isSpy ? "Sua função" : "Local secreto";
+        document.getElementById("roleValue").textContent = isSpy ? "ESPIÃO" : location;
+        document.getElementById("roleHint").textContent = isSpy
+          ? "Disfarce-se e descubra o local pelas perguntas."
+          : "Faça perguntas sem entregar o local de cara.";
+
+        document.getElementById("locationsSection").classList.toggle("hidden", !isSpy);
+        document.getElementById("suspectsSection").classList.toggle("hidden", isSpy);
+        renderLocationsGrid();
+        renderSuspectsGrid(localLobbyState.players || []);
+        startTimer(endsAt);
+        return;
+      }
+      if (!currentRoomCode) return;
+      const roomRef = doc(db, "salas_espiao", currentRoomCode);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return;
+      const data = snap.data();
+      const durationMin = Number(document.getElementById("lobbyDuration").value || 5);
+      const spyCount = Number(document.getElementById("lobbySpies").value || 1);
+      const { spies, location } = pickRoundData(data.players || [], spyCount);
+
+      await updateDoc(roomRef, {
+        status: "playing",
+        durationMin,
+        spyCount,
+        round: {
+          spies,
+          location,
+          eliminated: [],
+          voteRequests: [],
+          votes: {},
+          endsAt: Date.now() + durationMin * 60 * 1000
+        }
+      });
+    }
+
+    function renderLocalLobby() {
+      if (!localLobbyState) return;
+      currentRoomCode = localLobbyState.code;
+      showScreen("lobby");
+      document.getElementById("lobbyCode").textContent = localLobbyState.code;
+      document.getElementById("lobbyDuration").value = String(localLobbyState.durationMin);
+      document.getElementById("lobbySpies").value = String(localLobbyState.spyCount);
+      document.getElementById("lobbyDuration").disabled = false;
+      document.getElementById("lobbySpies").disabled = false;
+      document.getElementById("localAddPlayerRow").classList.remove("hidden");
+
+      const list = document.getElementById("lobbyPlayers");
+      list.innerHTML = "";
+      localLobbyState.players.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "player-item";
+        div.innerHTML = `<span>${p.name}</span>${idx === 0 ? '<span class="badge">Host</span>' : ""}`;
+        list.appendChild(div);
+      });
+
+      const canStart = localLobbyState.players.length >= 1;
+      document.getElementById("btnStartOnline").disabled = !canStart;
+      setStatus(
+        "lobbyStatus",
+        canStart
+          ? "Modo local pronto! Você já pode iniciar mesmo com 1 jogador."
+          : "Adicione pelo menos 1 jogador para iniciar."
+      );
+    }
+
+    document.getElementById("btnAddLocalPlayer").addEventListener("click", () => {
+      if (!localLobbyState) return;
+      const input = document.getElementById("localNewPlayerName");
+      const name = input.value.trim();
+      if (!name) return;
+      localLobbyState.players.push({ id: crypto.randomUUID().slice(0, 8), name });
+      input.value = "";
+      renderLocalLobby();
+    });
+
+    // --- MODO PASSAR O CELULAR (COM MODAL PRÓPRIO) ---
+    const passModal = document.getElementById("passModal");
+    const passNamesInput = document.getElementById("passNamesInput");
+
+    function openPassModal() {
+      setStatus("passModalStatus", "");
+      passModal.classList.remove("hidden");
+      passNamesInput.focus();
+    }
+
+    function closePassModal() {
+      passModal.classList.add("hidden");
+    }
+
+    function startPassPhoneFromModal() {
+      const raw = passNamesInput.value.trim();
+      const names = raw.split(",").map((s) => s.trim()).filter(Boolean);
+      if (names.length < 3) {
+        setStatus("passModalStatus", "Informe pelo menos 3 jogadores separados por vírgula.");
+        return;
+      }
+      closePassModal();
+      const players = names.map((name, i) => ({ id: String(i), name }));
+      const spyCount = players.length >= 7 ? 2 : 1;
+      const { spies, location } = pickRoundData(players, spyCount);
+
+      localPassState = {
+        players,
+        spies,
+        location,
+        eliminated: [],
+        index: 0,
+        endsAt: Date.now() + 5 * 60 * 1000,
+        isRoomMode: false
+      };
+
+      renderLocationsGrid();
+      renderSuspectsGrid(players);
+      showScreen("game");
+      preparePassTurn();
+    }
+
+    function openLocalVoteScreen() {
+      clearInterval(timerInterval);
+      const alivePlayers = localPassState.players.filter((p) => !(localPassState.eliminated || []).includes(p.id));
+      localVoteState = {
+        alivePlayers,
+        voterIndex: 0,
+        votes: {}
+      };
+      showScreen("vote");
+      renderLocalVoteTurn();
+    }
+
+    function renderLocalVoteTurn() {
+      const voter = localVoteState.alivePlayers[localVoteState.voterIndex];
+      document.getElementById("voteTurnBanner").classList.remove("hidden");
+      document.getElementById("voteTurnLabel").textContent = `Vez de ${voter.name} votar`;
+
+      const list = document.getElementById("votePlayersList");
+      list.innerHTML = "";
+      localVoteState.alivePlayers.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-secondary";
+        btn.style.width = "100%";
+        btn.style.textAlign = "left";
+        btn.textContent = p.name;
+        btn.addEventListener("click", () => castLocalVote(p.id));
+        list.appendChild(btn);
+      });
+
+      const btnSkip = document.getElementById("btnSkipVote");
+      btnSkip.disabled = false;
+      btnSkip.className = "btn-secondary w-full";
+      setStatus("voteStatus", `Voto ${localVoteState.voterIndex + 1} de ${localVoteState.alivePlayers.length}`);
+    }
+
+    function castLocalVote(targetId) {
+      const voter = localVoteState.alivePlayers[localVoteState.voterIndex];
+      localVoteState.votes[voter.id] = targetId;
+
+      if (localVoteState.voterIndex < localVoteState.alivePlayers.length - 1) {
+        localVoteState.voterIndex += 1;
+        renderLocalVoteTurn();
+        return;
+      }
+
+      const tally = tallyVotes(localVoteState.votes);
+      if (!tally.eliminatedId) {
+        showScreen("result");
+        document.getElementById("resultTitle").textContent = "Votação Pulada";
+        document.getElementById("resultPrimaryLabel").textContent = "Resultado";
+        document.getElementById("resultSpies").textContent = "Ninguém foi eliminado";
+        document.getElementById("resultSecondaryLabel").textContent = "Situação";
+        document.getElementById("resultLocation").textContent = "A rodada continua";
+        document.getElementById("btnContinueGame").classList.remove("hidden");
+        document.getElementById("btnContinueGame").disabled = false;
+        document.getElementById("btnNewRound").classList.add("hidden");
+        return;
+      }
+
+      localPassState.eliminated = [...(localPassState.eliminated || []), tally.eliminatedId];
+      const target = localPassState.players.find((p) => p.id === tally.eliminatedId);
+      const wasSpy = localPassState.spies.includes(tally.eliminatedId);
+      const remainingSpies = localPassState.spies.filter((id) => !localPassState.eliminated.includes(id));
+      const remainingAlive = localPassState.players.filter((p) => !localPassState.eliminated.includes(p.id));
+
+      showScreen("result");
+      if (remainingSpies.length === 0) {
+        document.getElementById("resultTitle").textContent = "Agentes Venceram!";
+        document.getElementById("resultPrimaryLabel").textContent = "Era o espião";
+        document.getElementById("resultSecondaryLabel").textContent = "Local secreto";
+        document.getElementById("resultSpies").textContent = localPassState.players.filter((p) => localPassState.spies.includes(p.id)).map((p) => p.name).join(", ");
+        document.getElementById("resultLocation").textContent = localPassState.location;
+        document.getElementById("btnContinueGame").classList.add("hidden");
+        document.getElementById("btnNewRound").classList.remove("hidden");
+      } else if (remainingAlive.length <= remainingSpies.length + 1) {
+        document.getElementById("resultTitle").textContent = "Espião Venceu!";
+        document.getElementById("resultPrimaryLabel").textContent = "Era o espião";
+        document.getElementById("resultSecondaryLabel").textContent = "Local secreto";
+        document.getElementById("resultSpies").textContent = localPassState.players.filter((p) => localPassState.spies.includes(p.id)).map((p) => p.name).join(", ");
+        document.getElementById("resultLocation").textContent = localPassState.location;
+        document.getElementById("btnContinueGame").classList.add("hidden");
+        document.getElementById("btnNewRound").classList.remove("hidden");
+      } else {
+        document.getElementById("resultTitle").textContent = "Jogador Eliminado";
+        document.getElementById("resultPrimaryLabel").textContent = target ? target.name : "Jogador";
+        document.getElementById("resultSpies").textContent = wasSpy ? "Era o Espião!" : "Não era o Espião";
+        document.getElementById("resultSecondaryLabel").textContent = "Restam vivos";
+        document.getElementById("resultLocation").textContent = `${remainingAlive.length} jogadores`;
+        document.getElementById("btnContinueGame").classList.remove("hidden");
+        document.getElementById("btnContinueGame").disabled = false;
+        document.getElementById("btnNewRound").classList.add("hidden");
+      }
+    }
+
+    // --- EVENTOS DE PASSAR O CELULAR ---
+    function preparePassTurn() {
+      const p = localPassState.players[localPassState.index];
+      const isLast = localPassState.index === localPassState.players.length - 1;
+
+      document.getElementById("passPhoneBanner").classList.remove("hidden");
+      document.getElementById("passPhonePrompt").textContent = `Passe o celular para ${p.name}.`;
+      document.getElementById("btnToggleRoleCard").classList.add("hidden");
+      document.getElementById("roleCard").classList.add("hidden");
+      document.getElementById("locationsSection").classList.add("hidden");
+      document.getElementById("suspectsSection").classList.add("hidden");
+
+      const btnNext = document.getElementById("btnNextPass");
+      btnNext.classList.remove("hidden");
+      btnNext.textContent = isLast ? "Iniciar Discussão" : "Próximo Jogador";
+
+      // Esconde o botão de votação enquanto ainda passa as cartas
+      document.getElementById("btnRevealResult").classList.add("hidden");
+      setStatus("gameVoteStatus", "");
+    }
+
+    document.getElementById("btnRevealPass").addEventListener("click", () => {
+      if (!localPassState) return;
+      const p = localPassState.players[localPassState.index];
+      const isSpy = localPassState.spies.includes(p.id);
+      const roleCard = document.getElementById("roleCard");
+      roleCard.className = `role-box ${isSpy ? "role-spy" : "role-agent"}`;
+      roleCard.classList.remove("hidden");
+      document.getElementById("roleLabel").textContent = isSpy ? "Sua função" : "Local secreto";
+      document.getElementById("roleValue").textContent = isSpy ? "ESPIÃO" : localPassState.location;
+      document.getElementById("roleHint").textContent = isSpy
+        ? "Disfarce-se e descubra o local."
+        : "Responda com cuidado para não entregar o local.";
+      document.getElementById("locationsSection").classList.toggle("hidden", !isSpy);
+      document.getElementById("suspectsSection").classList.toggle("hidden", isSpy);
+    });
+
+    document.getElementById("btnNextPass").addEventListener("click", () => {
+      if (!localPassState) return;
+      const isLast = localPassState.index === localPassState.players.length - 1;
+      if (isLast) {
+        document.getElementById("passPhoneBanner").classList.add("hidden");
+        document.getElementById("roleCard").classList.add("hidden");
+        document.getElementById("btnNextPass").classList.add("hidden");
+        document.getElementById("locationsSection").classList.add("hidden");
+        document.getElementById("suspectsSection").classList.add("hidden");
+        const btnVote = document.getElementById("btnRevealResult");
+        btnVote.classList.remove("hidden");
+        btnVote.disabled = false;
+        btnVote.textContent = "Votar";
+        setStatus("gameVoteStatus", "Deixem o celular no centro e toquem em Votar quando combinarem.");
+        startTimer(localPassState.endsAt);
+      } else {
+        localPassState.index += 1;
+        preparePassTurn();
+      }
+    });
+
+    async function respondOnlineVoteRequest(accepted) {
+      if (!currentRoomCode || !db) return;
+      const roomRef = doc(db, "salas_espiao", currentRoomCode);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (data.status !== "playing" || !data.round || !data.round.voteRequest) return;
+
+      const eliminated = data.round.eliminated || [];
+      const alivePlayers = (data.players || []).filter((p) => !eliminated.includes(p.id));
+      if (eliminated.includes(playerId)) return;
+
+      const req = data.round.voteRequest;
+      const accepts = new Set((req.accepts || []).filter((id) => alivePlayers.some((p) => p.id === id)));
+      const rejects = new Set((req.rejects || []).filter((id) => alivePlayers.some((p) => p.id === id)));
+      if (accepted) {
+        accepts.add(playerId);
+        rejects.delete(playerId);
+      } else {
+        rejects.add(playerId);
+        accepts.delete(playerId);
+      }
+
+      const needed = Math.floor(alivePlayers.length / 2) + 1;
+      const maxRejects = alivePlayers.length - needed + 1;
+
+      if (accepts.size >= needed) {
+        await updateDoc(roomRef, {
+          status: "voting",
+          "round.voteRequest": null,
+          "round.voteRequests": [],
+          "round.votes": {}
+        });
+      } else if (rejects.size >= maxRejects) {
+        await updateDoc(roomRef, {
+          "round.voteRequest": null,
+          "round.voteRequests": []
+        });
+      } else {
+        await updateDoc(roomRef, {
+          "round.voteRequest": {
+            byId: req.byId,
+            accepts: Array.from(accepts),
+            rejects: Array.from(rejects)
+          }
+        });
+      }
+    }
+
+    function openLocalVoteRequest() {
+      const alivePlayers = localPassState.players.filter((p) => !(localPassState.eliminated || []).includes(p.id));
+      const requester = alivePlayers[0];
+      const modal = document.getElementById("voteRequestModal");
+      document.getElementById("voteRequestTitle").textContent = `${requester ? requester.name : "Alguém"} sugeriu uma votação`;
+      document.getElementById("voteRequestSubtitle").textContent = "Você aceita começar a votação agora?";
+      document.getElementById("voteRequestProgress").textContent = "Maioria necessária para iniciar.";
+      document.getElementById("btnAcceptVoteReq").disabled = false;
+      document.getElementById("btnRejectVoteReq").disabled = false;
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("btnRevealResult").addEventListener("click", async () => {
+      if (currentRoomCode && db) {
+        const roomRef = doc(db, "salas_espiao", currentRoomCode);
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (!data.round || data.round.voteRequest) return;
+        const eliminated = data.round.eliminated || [];
+        const alivePlayers = (data.players || []).filter((p) => !eliminated.includes(p.id));
+        if (eliminated.includes(playerId)) return;
+
+        const needed = Math.floor(alivePlayers.length / 2) + 1;
+        if (needed <= 1) {
+          await updateDoc(roomRef, {
+            status: "voting",
+            "round.voteRequest": null,
+            "round.voteRequests": [],
+            "round.votes": {}
+          });
+        } else {
+          await updateDoc(roomRef, {
+            "round.voteRequest": {
+              byId: playerId,
+              accepts: [playerId],
+              rejects: []
+            }
+          });
+        }
+      } else if (localPassState) {
+        if (!localPassState.isRoomMode) {
+          openLocalVoteScreen();
+        } else {
+          openLocalVoteRequest();
+        }
+      }
+    });
+
+    document.getElementById("btnAcceptVoteReq").addEventListener("click", async () => {
+      if (currentRoomCode && db) {
+        await respondOnlineVoteRequest(true);
+      } else if (localPassState) {
+        document.getElementById("voteRequestModal").classList.add("hidden");
+        openLocalVoteScreen();
+      }
+    });
+
+    document.getElementById("btnRejectVoteReq").addEventListener("click", async () => {
+      if (currentRoomCode && db) {
+        await respondOnlineVoteRequest(false);
+      } else {
+        document.getElementById("voteRequestModal").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("btnSkipVote").addEventListener("click", async () => {
+      if (currentRoomCode && db) {
+        await castOnlineVote("SKIP");
+      } else if (localVoteState) {
+        castLocalVote("SKIP");
+      }
+    });
+
+    document.getElementById("btnContinueGame").addEventListener("click", async () => {
+      if (currentRoomCode && db) {
+        await updateDoc(doc(db, "salas_espiao", currentRoomCode), {
+          status: "playing",
+          "round.voteRequests": [],
+          "round.votes": {}
+        });
+      } else if (localPassState) {
+        showScreen("game");
+        startTimer(localPassState.endsAt);
+      }
+    });
+
+    document.getElementById("btnNewRound").addEventListener("click", async () => {
+      Object.keys(suspectMarks).forEach((k) => delete suspectMarks[k]);
+      document.getElementById("locationsGrid").classList.add("hidden");
+      document.getElementById("btnToggleLocations").textContent = "Ver locais";
+      document.getElementById("suspectsGrid").classList.add("hidden");
+      document.getElementById("btnToggleSuspects").textContent = "Ver suspeitos";
+
+      if (currentRoomCode && db) {
+        await startOnlineRound();
+      } else if (localPassState && localPassState.isRoomMode) {
+        await startOnlineRound();
+      } else if (localPassState) {
+        const spyCount = localPassState.players.length >= 7 ? 2 : 1;
+        const { spies, location } = pickRoundData(localPassState.players, spyCount);
+        localPassState = { ...localPassState, spies, location, eliminated: [], index: 0, endsAt: Date.now() + 5 * 60 * 1000, isRoomMode: false };
+        renderLocationsGrid();
+        renderSuspectsGrid(localPassState.players || []);
+        showScreen("game");
+        preparePassTurn();
+      }
+    });
+
+    document.getElementById("btnBackHome").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      if (unsubscribeRoom) unsubscribeRoom();
+      currentRoomCode = null;
+      localPassState = null;
+      localLobbyState = null;
+      document.getElementById("localAddPlayerRow").classList.add("hidden");
+      showScreen("home");
+    });
+
+    // --- EVENTOS DA TELA INICIAL, LOBBY E TOGGLES ---
+    document.getElementById("btnCreateRoom").addEventListener("click", createRoom);
+    document.getElementById("btnJoinRoom").addEventListener("click", joinRoom);
+    document.getElementById("btnPassPhone").addEventListener("click", openPassModal);
+    document.getElementById("btnCancelPassModal").addEventListener("click", closePassModal);
+    document.getElementById("btnConfirmPassModal").addEventListener("click", startPassPhoneFromModal);
+    document.getElementById("btnStartOnline").addEventListener("click", startOnlineRound);
+
+    document.getElementById("btnCopyCode").addEventListener("click", () => {
+      copyTextFallback(currentRoomCode || "");
+      setStatus("lobbyStatus", "Código copiado!");
+    });
+
+    document.getElementById("btnLeaveLobby").addEventListener("click", () => {
+      if (unsubscribeRoom) unsubscribeRoom();
+      currentRoomCode = null;
+      localLobbyState = null;
+      document.getElementById("localAddPlayerRow").classList.add("hidden");
+      showScreen("home");
+    });
+
+    document.getElementById("btnToggleRoleCard").addEventListener("click", () => {
+      const card = document.getElementById("roleCard");
+      const btn = document.getElementById("btnToggleRoleCard");
+      const isHidden = card.classList.toggle("hidden");
+      btn.textContent = isHidden ? "Ver minha carta" : "Ocultar carta";
+    });
+
+    document.getElementById("btnToggleLocations").addEventListener("click", () => {
+      const grid = document.getElementById("locationsGrid");
+      const btn = document.getElementById("btnToggleLocations");
+      const isHidden = grid.classList.toggle("hidden");
+      btn.textContent = isHidden ? "Ver locais" : "Ocultar locais";
+    });
+
+    document.getElementById("btnToggleSuspects").addEventListener("click", () => {
+      const grid = document.getElementById("suspectsGrid");
+      const btn = document.getElementById("btnToggleSuspects");
+      const isHidden = grid.classList.toggle("hidden");
+      btn.textContent = isHidden ? "Ver suspeitos" : "Ocultar suspeitos";
+    });
+
+    renderLocationsGrid();
+  </script>
+</body>
+</html>
